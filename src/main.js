@@ -79,13 +79,23 @@ const motion = {
   set(p) { this.paused = p; this.subs.forEach((fn) => fn(p)); },
 };
 
-/* ---------- videos de las bandas: cargan y se reproducen solo a la vista ---------- */
+/* ---------- videos de las bandas: reproducción cerca del viewport ---------- */
 const bandVideos = $$('.video-band [data-video], .story [data-video]');
 const inViewVideos = new Set();
 function loadVideo(v) {
-  const src = v.querySelector('source[data-src]');
-  if (src && !src.src) { src.src = src.dataset.src; v.load(); }
+  const sources = $$('source[data-src]:not([src])', v);
+  if (!sources.length) return;
+  v.preload = 'auto';
+  sources.forEach((source) => { source.src = source.dataset.src; });
+  v.load();
 }
+
+// Darle al hero un cuadro para mostrar su portada antes de precargar el lote.
+const heroPoster = new Image();
+heroPoster.src = $('[data-hs-video]').poster;
+heroPoster.decode().catch(() => {}).then(() => {
+  requestAnimationFrame(() => requestAnimationFrame(() => loadVideo($('[data-video]', storyEl))));
+});
 const videoIO = new IntersectionObserver((entries) => {
   entries.forEach(({ target: v, isIntersecting }) => {
     if (isIntersecting) {
