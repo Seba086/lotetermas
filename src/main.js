@@ -75,6 +75,7 @@ $$('.site-nav a').forEach((link) => {
 // Con reduced motion todo arranca pausado; el botón de pausa del hero controla ambos
 const motion = {
   paused: reduced,
+  canPlay(v) { return !this.paused || (!reduced && v.hasAttribute('data-continuous')); },
   subs: [],
   set(p) { this.paused = p; this.subs.forEach((fn) => fn(p)); },
 };
@@ -92,7 +93,7 @@ function loadVideo(v) {
 
 // Darle al hero un cuadro para mostrar su portada antes de precargar el lote.
 const heroPoster = new Image();
-heroPoster.src = $('[data-hs-video]').poster;
+heroPoster.src = $('#hs-1 video').poster;
 heroPoster.decode().catch(() => {}).then(() => {
   requestAnimationFrame(() => requestAnimationFrame(() => loadVideo($('[data-video]', storyEl))));
 });
@@ -101,7 +102,7 @@ const videoIO = new IntersectionObserver((entries) => {
     if (isIntersecting) {
       inViewVideos.add(v);
       loadVideo(v);
-      if (!motion.paused) v.play().catch(() => {});
+      if (motion.canPlay(v)) v.play().catch(() => {});
     } else {
       inViewVideos.delete(v);
       v.pause();
@@ -109,7 +110,7 @@ const videoIO = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: '200px 0px' });
 bandVideos.forEach((v) => videoIO.observe(v));
-motion.subs.push((paused) => inViewVideos.forEach((v) => (paused ? v.pause() : v.play().catch(() => {}))));
+motion.subs.push(() => inViewVideos.forEach((v) => (motion.canPlay(v) ? v.play().catch(() => {}) : v.pause())));
 
 /* ---------- hero, galería y gráficos ---------- */
 const heroSlider = $('[data-hs]');

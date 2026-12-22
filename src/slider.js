@@ -42,7 +42,7 @@ export function initSlider(root, { reduced, motion }) {
     slides.forEach((_, i) => {
       const v = video(i);
       if (!v) return;
-      if (i === index && !motion.paused && inView) v.play().catch(() => {});
+      if (i === index && motion.canPlay(v) && inView) v.play().catch(() => {});
       else v.pause();
     });
   }
@@ -52,7 +52,7 @@ export function initSlider(root, { reduced, motion }) {
     tabs.forEach((_, i) => gsap.set(bar(i), { scaleX: i < index ? 1 : 0 }));
     if (reduced) { gsap.set(bar(index), { scaleX: 1 }); return; }
     progress = gsap.fromTo(bar(index), { scaleX: 0 }, {
-      scaleX: 1, duration: DURATION, ease: 'none',
+      scaleX: 1, duration: Number(slides[index].dataset.duration) || DURATION, ease: 'none',
       onComplete: () => go((index + 1) % slides.length, 1),
     });
     if (motion.paused || hoverPause || !inView) progress.pause();
@@ -64,6 +64,8 @@ export function initSlider(root, { reduced, motion }) {
     const incoming = slides[next];
     if (!reduced) gsap.set(prev, { opacity: 1 }); // se mantiene visible durante el fundido
     index = next;
+    const clip = video(index);
+    if (clip?.hasAttribute('data-continuous')) clip.currentTime = 0;
     live.setAttribute('aria-live', fromUser ? 'polite' : 'off');
     setA11y();
     syncVideos();
@@ -95,7 +97,7 @@ export function initSlider(root, { reduced, motion }) {
 
   function applyPaused(p) {
     playBtn.setAttribute('aria-pressed', String(p));
-    playBtn.setAttribute('aria-label', p ? 'Reproducir presentación y videos' : 'Pausar presentación y videos');
+    playBtn.setAttribute('aria-label', p ? 'Reproducir presentación' : 'Pausar presentación');
     if (p) progress?.pause(); else if (!hoverPause && inView) progress?.resume();
     syncVideos();
   }
